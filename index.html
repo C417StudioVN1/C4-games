@@ -2,112 +2,92 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>C4 Games - Hứng Bóng</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>C4 Garden - Trồng Cây 2D</title>
     <style>
-        body { margin: 0; background: #111; color: white; font-family: sans-serif; overflow: hidden; touch-action: none; }
-        canvas { display: block; background: #222; }
-        #ui { position: absolute; top: 10px; left: 10px; pointer-events: none; font-size: 20px; }
-        #menu { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; background: rgba(0,0,0,0.8); padding: 20px; border-radius: 10px; width: 80%; }
-        input { padding: 10px; width: 80%; margin-bottom: 10px; border-radius: 5px; border: none; }
-        button { padding: 10px 20px; background: #28a745; color: white; border: none; border-radius: 5px; font-size: 18px; }
+        body { margin: 0; background: #4e342e; font-family: sans-serif; text-align: center; color: white; }
+        #header { padding: 10px; background: #388e3c; font-weight: bold; font-size: 20px; }
+        #garden { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 10px; 
+            padding: 20px; 
+            max-width: 400px; 
+            margin: auto; 
+        }
+        .plot { 
+            aspect-ratio: 1/1; 
+            background: #6d4c41; 
+            border: 3px solid #5d4037; 
+            border-radius: 10px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 40px; 
+            position: relative;
+        }
+        .plot.ready { background: #8d6e63; border-color: #ffeb3b; }
+        #info { margin-top: 10px; font-size: 16px; }
     </style>
 </head>
 <body>
 
-    <div id="ui">Điểm: <span id="score">0</span> | Cao nhất: <span id="highscore">0</span></div>
-    
-    <div id="menu">
-        <h2>C4 GAMES</h2>
-        <input type="text" id="playerName" placeholder="Nhập tên của ông..." maxlength="10">
-        <br>
-        <button onclick="startGame()">BẮT ĐẦU CHƠI</button>
-        <p style="font-size: 12px; color: #888;">Chạm trái/phải để di chuyển</p>
+    <div id="header">Khu Vườn C4: <span id="money">100</span> $</div>
+    <div id="info">Chạm vào ô đất để Trồng (Tốn 10$) hoặc Thu hoạch</div>
+
+    <div id="garden" id="plotsContainer">
+        <div class="plot" onclick="handlePlot(0)" id="p0"></div>
+        <div class="plot" onclick="handlePlot(1)" id="p1"></div>
+        <div class="plot" onclick="handlePlot(2)" id="p2"></div>
+        <div class="plot" onclick="handlePlot(3)" id="p3"></div>
+        <div class="plot" onclick="handlePlot(4)" id="p4"></div>
+        <div class="plot" onclick="handlePlot(5)" id="p5"></div>
+        <div class="plot" onclick="handlePlot(6)" id="p6"></div>
+        <div class="plot" onclick="handlePlot(7)" id="p7"></div>
+        <div class="plot" onclick="handlePlot(8)" id="p8"></div>
     </div>
 
-    <canvas id="gameCanvas"></canvas>
-
     <script>
-        const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
-        const scoreEl = document.getElementById('score');
-        const highscoreEl = document.getElementById('highscore');
-        
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
+        let money = 100;
+        // Trạng thái: 0: Trống, 1: Mới trồng, 2: Đang lớn, 3: Chín (Thu hoạch được)
+        let plots = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+        const icons = ["", "🌱", "🌿", "🍎"];
 
-        let score = 0;
-        let highscore = localStorage.getItem('c4_highscore') || 0;
-        highscoreEl.innerText = highscore;
-        
-        let gameActive = false;
-        let player = { x: canvas.width / 2 - 40, y: canvas.height - 100, w: 80, h: 20, speed: 7 };
-        let balls = [];
-
-        // Điều khiển mobile
-        window.addEventListener('touchstart', (e) => {
-            if (!gameActive) return;
-            let touchX = e.touches[0].clientX;
-            if (touchX < canvas.width / 2) player.x -= 40;
-            else player.x += 40;
-        });
-
-        function startGame() {
-            const name = document.getElementById('playerName').value;
-            if (!name) return alert("Nhập cái tên đã ông!");
-            document.getElementById('menu').style.display = 'none';
-            gameActive = true;
-            score = 0;
-            balls = [];
-            animate();
-        }
-
-        function spawnBall() {
-            if (Math.random() < 0.03) {
-                balls.push({ x: Math.random() * (canvas.width - 20), y: -20, r: 10, s: 4 + Math.random() * 4 });
-            }
-        }
-
-        function animate() {
-            if (!gameActive) return;
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            
-            // Vẽ Player
-            ctx.fillStyle = '#00ff00';
-            ctx.fillRect(player.x, player.y, player.w, player.h);
-
-            // Xử lý bóng
-            spawnBall();
-            balls.forEach((b, i) => {
-                b.y += b.s;
-                ctx.beginPath();
-                ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-                ctx.fillStyle = '#ff0000';
-                ctx.fill();
-
-                // Va chạm
-                if (b.y + b.r > player.y && b.x > player.x && b.x < player.x + player.w) {
-                    balls.splice(i, 1);
-                    score += 10;
-                    scoreEl.innerText = score;
-                }
-
-                // Game Over
-                if (b.y > canvas.height) {
-                    gameActive = false;
-                    if (score > highscore) {
-                        highscore = score;
-                        localStorage.setItem('c4_highscore', highscore);
-                        // Ở đây sau này sẽ gắn Firebase để lưu lên mạng
-                    }
-                    alert("THUA RỒI! Điểm của ông: " + score);
-                    location.reload();
-                }
+        function updateUI() {
+            document.getElementById('money').innerText = money;
+            plots.forEach((state, i) => {
+                const el = document.getElementById('p' + i);
+                el.innerText = icons[state];
+                if (state === 3) el.classList.add('ready');
+                else el.classList.remove('ready');
             });
-
-            requestAnimationFrame(animate);
         }
+
+        function handlePlot(i) {
+            if (plots[i] === 0) { // Trồng cây
+                if (money >= 10) {
+                    money -= 10;
+                    plots[i] = 1;
+                    grow(i);
+                } else {
+                    alert("Hết tiền rồi ông!");
+                }
+            } else if (plots[i] === 3) { // Thu hoạch
+                money += 25;
+                plots[i] = 0;
+            }
+            updateUI();
+        }
+
+        function grow(i) {
+            setTimeout(() => {
+                if (plots[i] === 1) { plots[i] = 2; updateUI(); grow(i); }
+                else if (plots[i] === 2) { plots[i] = 3; updateUI(); }
+            }, 3000); // Mỗi giai đoạn mất 3 giây
+        }
+
+        updateUI();
     </script>
 </body>
-  </html>
-                                           
+</html>
+
